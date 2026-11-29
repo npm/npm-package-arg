@@ -45,5 +45,19 @@ t.test('home paths retain their base before resolving parent segments', t => {
     t.match(result.saveSpec, /^file:~(?:\/|$)/, `home-relative save ${spec}`)
     t.equal(parse(result.saveSpec, '/other/workspace').fetchSpec, expected, `save ${spec}`)
   }
+  for (const [spec, expected, saveSpec] of [
+    ['./~/fixture', '/project/workspace/~/fixture', 'file:./~/fixture'],
+    ['file:./~/fixture', '/project/workspace/~/fixture', 'file:./~/fixture'],
+    ['./~', '/project/workspace/~', 'file:./~'],
+    ['fixture@./nested/../~/fixture.tgz', '/project/workspace/~/fixture.tgz', 'file:./~/fixture.tgz'],
+    ['@scope/fixture@file:./~/fixture', '/project/workspace/~/fixture', 'file:./~/fixture'],
+    ['../~/fixture', '/project/~/fixture', 'file:../~/fixture'],
+    ['./~other/fixture', '/project/workspace/~other/fixture', 'file:~other/fixture'],
+  ]) {
+    const result = parse(spec, '/project/workspace')
+    t.equal(result.fetchSpec, expected, `literal ${spec}`)
+    t.equal(result.saveSpec, saveSpec, `literal save ${spec}`)
+    t.equal(parse(result.saveSpec, '/project/workspace').fetchSpec, expected, `reparse ${spec}`)
+  }
   t.end()
 })
