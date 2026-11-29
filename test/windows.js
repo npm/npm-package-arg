@@ -9,6 +9,28 @@ t.teardown(() => {
   Object.defineProperty(process, 'platform', { value: platform })
 })
 
+t.test('home paths retain their base before resolving parent segments', t => {
+  const parse = t.mock('..', {
+    'node:os': { homedir: () => 'C:\\Users\\account' },
+  })
+  for (const [spec, expected] of [
+    ['file:~/../fixture', 'C:\\Users\\fixture'],
+    ['~\\nested\\..\\..\\fixture', 'C:\\Users\\fixture'],
+    ['file:/~/../fixture.tgz', 'C:\\Users\\fixture.tgz'],
+    ['file:///~/../fixture', 'C:\\Users\\fixture'],
+    ['file:~/nested/../fixture', 'C:\\Users\\account\\fixture'],
+    ['file:~/fixture', 'C:\\Users\\account\\fixture'],
+    ['file:~', 'C:\\Users\\account'],
+    ['file:~/', 'C:\\Users\\account'],
+  ]) {
+    const result = parse(spec, 'D:\\project\\workspace')
+    t.equal(result.fetchSpec, expected, spec)
+    t.match(result.saveSpec, /^file:~(?:\/|$)/, `home-relative save ${spec}`)
+    t.equal(parse(result.saveSpec, 'E:\\other').fetchSpec, expected, `save ${spec}`)
+  }
+  t.end()
+})
+
 const cases = {
   'C:\\x\\y\\z': {
     raw: 'C:\\x\\y\\z',

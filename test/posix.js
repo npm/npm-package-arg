@@ -24,3 +24,26 @@ t.test('encoded path', t => {
   t.equal(actual.rawSpec, './path\\backslash')
   t.end()
 })
+
+t.test('home paths retain their base before resolving parent segments', t => {
+  const parse = t.mock('..', {
+    'node:path': require('node:path/posix'),
+    'node:os': { homedir: () => '/home/account' },
+  })
+  for (const [spec, expected] of [
+    ['file:~/../fixture', '/home/fixture'],
+    ['~/nested/../../fixture', '/home/fixture'],
+    ['file:/~/../fixture.tgz', '/home/fixture.tgz'],
+    ['file:///~/../fixture', '/home/fixture'],
+    ['file:~/nested/../fixture', '/home/account/fixture'],
+    ['file:~/fixture', '/home/account/fixture'],
+    ['file:~', '/home/account'],
+    ['file:~/', '/home/account'],
+  ]) {
+    const result = parse(spec, '/project/workspace')
+    t.equal(result.fetchSpec, expected, spec)
+    t.match(result.saveSpec, /^file:~(?:\/|$)/, `home-relative save ${spec}`)
+    t.equal(parse(result.saveSpec, '/other/workspace').fetchSpec, expected, `save ${spec}`)
+  }
+  t.end()
+})
