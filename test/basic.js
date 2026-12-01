@@ -882,3 +882,21 @@ t.test('tarball regex should only match literal dots', t => {
 
   t.end()
 })
+
+t.test('malformed Git semver encodings are rejected', t => {
+  for (const base of [
+    'git+https://github.com/user/foo.git',
+    'git+https://git.example.test/user/foo.git',
+    'git+ssh://git@git.example.test:user/foo.git',
+  ]) {
+    for (const range of ['%', '%GG', '%FF']) {
+      const spec = `${base}#semver:${range}`
+      t.throws(() => npa(spec), URIError, spec)
+    }
+    t.has(npa(`${base}#semver:%5E1.2.3`), {
+      type: 'git',
+      gitRange: '^1.2.3',
+    }, 'valid encoded range remains supported')
+  }
+  t.end()
+})
