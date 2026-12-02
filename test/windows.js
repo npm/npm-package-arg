@@ -108,3 +108,16 @@ t.test('parse a windows path', function (t) {
   })
   t.end()
 })
+
+t.test('drive paths keep absolute save specs', t => {
+  t.has(npa('C:\\fixture', 'C:\\project'), {
+    fetchSpec: 'C:\\fixture',
+    saveSpec: 'file:C:/fixture',
+  })
+  t.has(npa('file:D:/fixture.tgz', 'C:\\project'), {
+    type: 'file',
+    fetchSpec: 'D:\\fixture.tgz',
+    saveSpec: 'file:D:/fixture.tgz',
+  })
+  t.end()
+})
