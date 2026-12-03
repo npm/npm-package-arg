@@ -756,6 +756,30 @@ t.test('basic', function (t) {
   t.end()
 })
 
+t.test('empty named specifiers survive object parsing', t => {
+  for (const name of ['fixture', '@scope/fixture']) {
+    const original = npa.resolve(name)
+    const cases = [
+      ['plain object', { name, rawSpec: '' }],
+      ['serialized omitted spec', JSON.parse(JSON.stringify(original))],
+      ['serialized empty spec', JSON.parse(JSON.stringify(npa.resolve(name, '')))],
+      ['Result with a new base', original, '/different-base'],
+    ]
+    for (const [description, input, where] of cases) {
+      t.test(`${name}: ${description}`, t => {
+        const snapshot = JSON.stringify(input)
+        t.hasStrict(npa(input, where), {
+          name, type: 'range', registry: true, rawSpec: '', fetchSpec: '',
+        }, 'preserve the empty registry range')
+        t.equal(JSON.stringify(input), snapshot, 'leave the input unchanged')
+        t.end()
+      })
+    }
+    t.equal(npa(original), original, `${name}: reuse the Result without a new base`)
+  }
+  t.end()
+})
+
 t.test('directory with non URI compatible components', t => {
   t.has(normalizePaths(npa('/test%dir')), {
     type: 'directory',
