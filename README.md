@@ -65,7 +65,7 @@ keys:
   * `tag` - A tagged version, like `"foo@latest"`
   * `version` - A specific version number, like `"foo@1.2.3"`
   * `range` - A version range, like `"foo@2.x"`
-  * `file` - A local `.tar.gz`, `.tar` or `.tgz` file.
+  * `file` - A local `.tar.gz`, `.tar`, `.tgz`, `.tar.zst` or `.tzst` file.
   * `directory` - A local directory.
   * `remote` - An http url (presumably to a tgz)
   * `alias` - A specifier with an alias, like `myalias@npm:foo@1.2.3`
