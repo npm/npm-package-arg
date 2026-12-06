@@ -756,6 +756,26 @@ t.test('basic', function (t) {
   t.end()
 })
 
+t.test('hosted Git results survive JSON serialization', t => {
+  const rawSpec = 'git+https://github.com/npm/npm-package-arg.git#semver:^1.2.3::path:dist'
+  const original = npa(`@fixture/pkg@${rawSpec}`)
+  const snapshot = JSON.parse(JSON.stringify(original))
+  const fetchUrl = 'https://github.com/npm/npm-package-arg.git'
+
+  t.notOk(Object.hasOwn(snapshot, 'hosted'), 'snapshot excludes the hosted helper')
+  t.has(snapshot, {
+    name: '@fixture/pkg', type: 'git', rawSpec, gitRange: '^1.2.3', gitSubdir: '/dist',
+  }, 'snapshot retains the named Git selector')
+  t.equal(original.hosted?.https({ noGitPlus: true, noCommittish: true }), fetchUrl,
+    'original result can still generate its fetch URL')
+  const restored = npa(snapshot)
+  t.equal(restored.hosted.https({ noGitPlus: true, noCommittish: true }), fetchUrl,
+    'reparsed snapshot restores the hosted helper')
+  t.same(JSON.parse(JSON.stringify(restored)), snapshot, 'JSON round trip retains the result')
+  t.equal(original.toString(), `@fixture/pkg@${rawSpec}`, 'original retains its named save spec')
+  t.end()
+})
+
 t.test('directory with non URI compatible components', t => {
   t.has(normalizePaths(npa('/test%dir')), {
     type: 'directory',
