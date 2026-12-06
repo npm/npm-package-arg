@@ -108,3 +108,30 @@ t.test('parse a windows path', function (t) {
   })
   t.end()
 })
+
+t.test('UNC file specs preserve their location after saving', t => {
+  const uncCases = [
+    ['file:////server/share/fixture', '//server/share/fixture', 'directory'],
+    ['file:////server/share/dir/../fixture.tgz', '//server/share/fixture.tgz', 'file'],
+    ['file:////server/share/space #%/fixture', '//server/share/space #%/fixture', 'directory'],
+  ]
+  for (const [spec, location, type] of uncCases) {
+    const fetchSpec = location.replace(/\//g, '\\')
+    for (const name of [null, 'fixture', '@scope/fixture']) {
+      const input = name ? `${name}@${spec}` : spec
+      const result = npa(input, 'C:\\project')
+      t.has(result, { name, type, fetchSpec, saveSpec: `file://${location}` }, input)
+      t.equal(npa(result.saveSpec, 'D:\\other').fetchSpec, fetchSpec, `${input} save/reparse`)
+      t.equal(npa(result.toString(), 'D:\\other').fetchSpec, fetchSpec, `${input} toString/reparse`)
+    }
+  }
+  t.has(npa('file://server/share/fixture', 'C:\\project'), {
+    type: 'directory',
+    fetchSpec: 'C:\\server\\share\\fixture',
+  }, 'legacy two-slash file syntax')
+  t.has(npa('file:C:/project/fixture', 'C:\\project'), {
+    fetchSpec: 'C:\\project\\fixture',
+    saveSpec: 'file:C:/project/fixture',
+  }, 'ordinary drive path')
+  t.end()
+})
