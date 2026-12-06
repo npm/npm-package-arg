@@ -13,6 +13,37 @@ const normalizePaths = spec => {
 const t = require('tap')
 const npa = t.mock('..', { path })
 
+t.test('named file results honor a new base directory without mutation', t => {
+  const nativePath = require('node:path')
+  const { readFileSync } = require('node:fs')
+  const root = nativePath.resolve(t.testdir({
+    first: { package: { 'package.json': '{"name":"first"}' } },
+    second: { package: { 'package.json': '{"name":"second"}' } },
+  }))
+  const first = nativePath.join(root, 'first')
+  const second = nativePath.join(root, 'second')
+  for (const spec of ['fixture@./package', '@scope/fixture@file:./package']) {
+    const original = npa(spec, first)
+    const snapshot = JSON.parse(JSON.stringify(original))
+    t.equal(npa(original, first), original, `reuse ${spec} with the same base`)
+    for (const input of [original, JSON.parse(JSON.stringify(original))]) {
+      const rebased = npa(input, second)
+      t.not(rebased, input, `new result for ${spec}`)
+      t.hasStrict(rebased, {
+        name: original.name,
+        rawSpec: original.rawSpec,
+        where: second,
+        fetchSpec: nativePath.join(second, 'package'),
+        saveSpec: 'file:package',
+      }, `rebase ${spec}`)
+      const manifest = nativePath.join(rebased.fetchSpec, 'package.json')
+      t.equal(JSON.parse(readFileSync(manifest, 'utf8')).name, 'second', `read ${spec}`)
+      t.strictSame(JSON.parse(JSON.stringify(input)), snapshot, `preserve input ${spec}`)
+    }
+  }
+  t.end()
+})
+
 t.test('basic', function (t) {
   const tests = {
     'foo@1.2': {
