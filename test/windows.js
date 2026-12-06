@@ -9,6 +9,39 @@ t.teardown(() => {
   Object.defineProperty(process, 'platform', { value: platform })
 })
 
+t.test('drive-relative file specifiers', t => {
+  const where = 'C:\\base\\project'
+  for (const [spec, fetchSpec, saveSpec] of [
+    ['C:fixture', 'C:\\base\\project\\fixture', 'file:C:/base/project/fixture'],
+    ['C:./fixture', 'C:\\base\\project\\fixture', 'file:C:/base/project/fixture'],
+    ['C:../fixture.tgz', 'C:\\base\\fixture.tgz', 'file:C:/base/fixture.tgz'],
+    ['file:C:fixture # %', 'C:\\base\\project\\fixture # %', 'file:C:/base/project/fixture # %'],
+    ['C:', where, 'file:C:/base/project'],
+    ['fixture@C:fixture', 'C:\\base\\project\\fixture', 'file:C:/base/project/fixture'],
+    ['@scope/fixture@C:..\\fixture', 'C:\\base\\fixture', 'file:C:/base/fixture'],
+    ['C:~/fixture', 'C:\\base\\project\\~\\fixture', 'file:C:/base/project/~/fixture'],
+    ['C:/fixture', 'C:\\fixture', 'file:C:/fixture'],
+    ['C:\\fixture', 'C:\\fixture', 'file:C:/fixture'],
+    ['./fixture', 'C:\\base\\project\\fixture', 'file:fixture'],
+  ]) {
+    const result = npa(spec, where)
+    t.equal(result.fetchSpec, fetchSpec, spec)
+    t.equal(result.saveSpec, saveSpec, `save ${spec}`)
+    t.equal(npa(result.saveSpec, where).fetchSpec, fetchSpec, `reparse ${spec}`)
+  }
+  t.end()
+})
+
+t.test('drive-relative specifiers use the target drive working directory', t => {
+  const expected = require('node:path/win32').resolve('D:fixture')
+  for (const spec of ['D:fixture', 'file:D:fixture']) {
+    const result = npa(spec, 'C:\\other\\project')
+    t.equal(result.fetchSpec, expected, spec)
+    t.equal(npa(result.saveSpec, 'C:\\elsewhere').fetchSpec, expected, `reparse ${spec}`)
+  }
+  t.end()
+})
+
 const cases = {
   'C:\\x\\y\\z': {
     raw: 'C:\\x\\y\\z',
