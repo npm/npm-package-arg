@@ -3,10 +3,12 @@ var test = require('tap').test
 var npa = require('..')
 
 test('realize-package-specifier', function (t) {
-  t.plan(6)
+  t.plan(7)
   var result
   result = npa('a.tar.gz', '/test/a/b')
   t.equal(result.type, 'file', 'local tarball')
+  result = npa('a.tar.zst', '/test/a/b')
+  t.equal(result.type, 'file', 'local zstd tarball')
   result = npa('d', '/test/a/b')
   t.equal(result.type, 'range', 'remote package')
   result = npa('file:./a.tar.gz', '/test/a/b')
