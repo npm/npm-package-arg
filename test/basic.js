@@ -887,12 +887,27 @@ t.test('tarball regex should only match literal dots', t => {
     name: null,
   }, '.tar should match as file')
 
+  t.has(normalizePaths(npa('/path/to/package.tar.zst')), {
+    type: 'file',
+    name: null,
+  }, '.tar.zst should match as file')
+
+  t.has(normalizePaths(npa('/path/to/package.tzst')), {
+    type: 'file',
+    name: null,
+  }, '.tzst should match as file')
+
   // Invalid patterns with non-dot characters - should NOT match as file
   // These should be treated as directories, not files
   t.has(normalizePaths(npa('/path/to/package.tarXgz')), {
     type: 'directory',
     name: null,
   }, '.tarXgz should NOT match as file (X is not a dot)')
+
+  t.has(normalizePaths(npa('/path/to/package.tarXzst')), {
+    type: 'directory',
+    name: null,
+  }, '.tarXzst should NOT match as file (X is not a dot)')
 
   t.has(normalizePaths(npa('/path/to/package.tar_gz')), {
     type: 'directory',
