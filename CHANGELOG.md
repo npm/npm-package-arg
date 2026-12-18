@@ -1,5 +1,12 @@
 # Changelog
 
+## [14.1.0](https://github.com/npm/npm-package-arg/compare/v14.0.0...v14.1.0) (2026-12-18)
+### Features
+* [`0345867`](https://github.com/npm/npm-package-arg/commit/034586778d07e912f56546035c4d549b1783a84f) [#260](https://github.com/npm/npm-package-arg/pull/260) treat .tar.zst and .tzst file specs as tarballs (#260) (@JamieMagee)
+### Chores
+* [`b625398`](https://github.com/npm/npm-package-arg/commit/b625398f81e8a81278780370282a82f80d8293c7) [#230](https://github.com/npm/npm-package-arg/pull/230) bump @npmcli/eslint-config from 6.0.1 to 7.0.0 (#230) (@dependabot[bot])
+* [`e63b941`](https://github.com/npm/npm-package-arg/commit/e63b9418223a4aa7e5716e993369f2c15db74fee) [#264](https://github.com/npm/npm-package-arg/pull/264) bump @npmcli/template-oss from 5.3.0 to 5.4.0 (#264) (@dependabot[bot], @jeffkl, @Copilot)
+
 ## [14.0.0](https://github.com/npm/npm-package-arg/compare/v13.0.2...v14.0.0) (2026-05-15)
 ### ⚠️ BREAKING CHANGES
 * `npm-package-arg` now supports node `^22.22.2 || ^24.15.0 || >=26.0.0`
