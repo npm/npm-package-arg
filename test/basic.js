@@ -846,6 +846,39 @@ t.test('error message', t => {
   t.end()
 })
 
+t.test('archive suffixes in explicit package names', t => {
+  for (const name of ['fixture.tgz', 'fixture.tar.gz', 'fixture.tar']) {
+    for (const [spec, type] of [['1.2.3', 'version'], ['^1.2.0', 'range'], ['latest', 'tag'], ['', 'range']]) {
+      const result = npa(`${name}@${spec}`)
+      t.same({
+        name: result.name,
+        type: result.type,
+        registry: result.registry,
+        rawSpec: result.rawSpec,
+        fetchSpec: result.fetchSpec,
+      }, {
+        name, type, registry: true, rawSpec: spec || '*', fetchSpec: spec || '*',
+      }, `${name}@${spec}`)
+    }
+    t.has(npa(`alias@npm:${name}@1.2.3`), {
+      name: 'alias', type: 'alias', subSpec: { name, type: 'version', fetchSpec: '1.2.3' },
+    }, `alias for ${name}`)
+    t.has(normalizePaths(npa(`${name}@file:./archive.tgz`, '/test/a/b')), {
+      name, type: 'file', rawSpec: 'file:./archive.tgz', fetchSpec: '/test/a/b/archive.tgz',
+    }, `named file for ${name}`)
+    t.has(normalizePaths(npa(name, '/test/a/b')), {
+      name: undefined, type: 'file', rawSpec: name, fetchSpec: `/test/a/b/${name}`,
+    }, `bare archive: ${name}`)
+    t.has(normalizePaths(npa(`./${name}@1.2.3`, '/test/a/b')), {
+      name: undefined, type: 'directory', fetchSpec: `/test/a/b/${name}@1.2.3`,
+    }, `explicit local path: ${name}`)
+  }
+  t.has(npa('tar.gz@1.0.7'), {
+    name: 'tar.gz', type: 'version', fetchSpec: '1.0.7',
+  }, 'name without a leading archive-extension dot remains a registry package')
+  t.end()
+})
+
 t.test('tarball regex should only match literal dots', t => {
   // Valid tarball extensions - should match
   t.has(normalizePaths(npa('/path/to/package.tar.gz')), {
