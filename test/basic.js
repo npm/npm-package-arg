@@ -812,6 +812,30 @@ t.test('invalid url', t => {
   t.end()
 })
 
+t.test('SSH port detection does not inspect the repository path', t => {
+  for (const authority of ['git@git.example.test', 'git@[2001:db8::1]', '[::1]']) {
+    for (const [location, fetchSpec] of [
+      [`${authority}:owner:123/repo.git`, `${authority}:owner:123/repo.git`],
+      [`${authority}:owner/repo:123`, `${authority}:owner/repo:123`],
+      [`${authority}:owner:12abc/repo.git`, `${authority}:owner:12abc/repo.git`],
+      [`${authority}:2222/owner/repo.git`, `ssh://${authority}:2222/owner/repo.git`],
+    ]) {
+      const spec = `git+ssh://${location}#main`
+      t.test(spec, t => {
+        t.match(npa(spec), {
+          type: 'git',
+          rawSpec: spec,
+          saveSpec: spec,
+          fetchSpec,
+          gitCommittish: 'main',
+        })
+        t.end()
+      })
+    }
+  }
+  t.end()
+})
+
 t.test('error message', t => {
   t.throws(() => npa('lodash.has@>=^4'), {
     // eslint-disable-next-line max-len
