@@ -561,8 +561,8 @@ t.test('basic', function (t) {
       name: null,
       escapedName: null,
       type: 'directory',
-      saveSpec: 'file:/path/to/foo',
-      fetchSpec: '/path/to/foo',
+      saveSpec: process.platform === 'win32' ? 'file:////path/to/foo' : 'file:/path/to/foo',
+      fetchSpec: process.platform === 'win32' ? '//path/to/foo' : '/path/to/foo',
       raw: 'file:////path/to/foo',
     },
 
