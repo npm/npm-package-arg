@@ -24,3 +24,33 @@ t.test('encoded path', t => {
   t.equal(actual.rawSpec, './path\\backslash')
   t.end()
 })
+
+t.test('local paths resembling SCP specifiers', t => {
+  const parse = t.mock('..', { 'node:path': require('node:path').posix })
+  const where = '/test/a/b'
+  const cases = [
+    ['./fixture@host.example:repo', '/test/a/b/fixture@host.example:repo', 'directory'],
+    ['../fixture@host.example:repo', '/test/a/fixture@host.example:repo', 'directory'],
+    ['/fixture@host.example:repo', '/fixture@host.example:repo', 'directory'],
+    ['nested/fixture@host.example:repo', '/test/a/b/nested/fixture@host.example:repo', 'directory'],
+    ['./fixture@github.com:owner/repo', '/test/a/b/fixture@github.com:owner/repo', 'directory'],
+    ['./fixture@host.example:archive.tgz', '/test/a/b/fixture@host.example:archive.tgz', 'file'],
+  ]
+  for (const [rawSpec, fetchSpec, type] of cases) {
+    const result = parse(rawSpec, where)
+    t.has(result, { type, name: null, rawSpec, fetchSpec }, rawSpec)
+    t.equal(parse(result.saveSpec, where).fetchSpec, fetchSpec, `${rawSpec} save/reparse`)
+  }
+  for (const rawSpec of [
+    'git@host.example:owner/repo.git',
+    '.git@host.example:owner/repo.git',
+    'git+ssh://git@host.example:owner/repo.git',
+  ]) {
+    t.equal(parse(rawSpec).type, 'git', rawSpec)
+  }
+  t.has(parse('file:./fixture@host.example:repo', where), {
+    type: 'directory',
+    fetchSpec: '/test/a/b/fixture@host.example:repo',
+  }, 'explicit file protocol')
+  t.end()
+})
