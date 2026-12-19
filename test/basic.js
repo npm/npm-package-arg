@@ -897,3 +897,36 @@ t.test('tarball regex should only match literal dots', t => {
 
   t.end()
 })
+
+t.test('resolve SCP-style Git specs on non-hosted domains', t => {
+  for (const [spec, fetchSpec, attrs] of [
+    ['git@git.example.test:org/repo.git#main', 'git@git.example.test:org/repo.git', { gitCommittish: 'main' }],
+    ['12.user@git.example.test:org/repo.git', '12.user@git.example.test:org/repo.git', { gitCommittish: null }],
+    ['git@git.example.test:org/repo.git#semver:%5E1.0.0', 'git@git.example.test:org/repo.git', { gitRange: '^1.0.0' }],
+    ['git@git.example.test:org/repo.git#main::path:dist', 'git@git.example.test:org/repo.git', { gitCommittish: 'main', gitSubdir: '/dist' }],
+  ]) {
+    for (const name of ['fixture', '@scope/fixture']) {
+      const result = npa.resolve(name, spec)
+      t.has(result, {
+        name,
+        type: 'git',
+        rawSpec: spec,
+        fetchSpec,
+        saveSpec: `git+ssh://${spec}`,
+        ...attrs,
+      }, `${name}@${spec}`)
+      t.has(npa(result.toString()), { name, type: 'git', fetchSpec, ...attrs }, 'saved result')
+    }
+    t.has(npa(`@scope/fixture@${spec}`), {
+      name: '@scope/fixture', type: 'git', rawSpec: spec, fetchSpec, ...attrs,
+    }, 'scoped argument')
+    t.has(npa(spec), { type: 'git', fetchSpec, ...attrs }, 'bare argument control')
+  }
+  for (const spec of ['./git@git.example.test:org/repo.git', 'file:git@git.example.test:org/repo.git']) {
+    t.has(npa.resolve('fixture', spec), { name: 'fixture', type: 'directory' }, 'explicit local path')
+  }
+  t.has(npa.resolve('fixture', 'git@github.com:npm/cli.git#main'), {
+    name: 'fixture', type: 'git', saveSpec: 'git+ssh://git@github.com/npm/cli.git#main',
+  }, 'hosted handling stays first')
+  t.end()
+})
